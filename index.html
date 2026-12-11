@@ -1,54 +1,184 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#6d5dfc">
-  <title>HumanIA — Tu maestro virtual</title>
+  <meta name="theme-color" content="#eaf3fc">
+  <title>HumanIA — Tu asistente escolar</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main class="app">
-    <header class="top">
-      <div class="brand"><div class="logo">H</div><div><h1>HumanIA</h1><p>Tu maestro virtual ✨</p></div></div>
-      <button id="newChat" class="secondary" type="button">＋ Nuevo chat</button>
-    </header>
-    <section class="intro" id="intro">
-      <div class="spark">✦</div>
-      <h2>¡Hola! Soy HumanIA</h2>
-      <p>Estoy aquí para ayudarte a aprender. ¿Qué vamos a descubrir hoy?</p>
-      <div class="suggestions">
-        <button data-prompt="Explícame las capas de la Tierra de forma sencilla">🌎 Explícame un tema</button>
-        <button data-prompt="Ayúdame a resolver esta operación paso a paso: 25 × 14">🧮 Resolver matemáticas</button>
-        <button data-prompt="Ayúdame a preparar un resumen escolar">📚 Crear un resumen</button>
+
+  <div class="app">
+
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="logo">H</div>
+        <div class="brand-text">
+          <h1>HumanIA</h1>
+          <p>Tu asistente escolar</p>
+        </div>
       </div>
-    </section>
-    <section id="messages" class="messages" aria-live="polite"></section>
-    <form id="composer" class="composer">
-      <div class="controls">
-        <select id="mode" aria-label="Modo">
-          <option value="tarea">Ayuda con tareas</option>
-          <option value="trabajo">Crear trabajo escolar</option>
-          <option value="redaccion">Redacción natural</option>
-          <option value="explicacion">Explicar paso a paso</option>
-        </select>
-        <select id="level" aria-label="Nivel">
-          <option>Primaria</option><option selected>Secundaria</option><option>Preparatoria</option>
-        </select>
-        <select id="tone" aria-label="Estilo">
-          <option>Sencillo y natural</option><option>Detallado</option><option>Divertido</option><option>Formal</option>
-        </select>
+
+      <button id="newChat" class="new-chat" type="button">
+        <span>＋</span> Nuevo chat
+      </button>
+
+      <div class="history-title">TU HISTORIAL</div>
+      <div id="chatHistory" class="chat-history"></div>
+
+      <div class="sidebar-bottom">
+        <div class="premium-card">
+          <div class="premium-icon">✦</div>
+          <div>
+            <strong>HumanIA Plus</strong>
+            <p>Descubre más posibilidades</p>
+          </div>
+        </div>
+
+        <button id="settingsBtn" class="side-button" type="button">
+          <span>⚙</span> Configuración
+        </button>
+
+        <button id="helpBtn" class="side-button" type="button">
+          <span>?</span> Ayuda
+        </button>
       </div>
-      <div id="previewWrap" class="preview-wrap hidden"><img id="preview" alt="Imagen adjunta"><button id="removeImage" type="button" aria-label="Quitar imagen">×</button></div>
-      <div class="inputrow">
-        <label class="attach" for="imageInput" title="Adjuntar imagen">＋</label>
-        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-        <textarea id="question" rows="1" placeholder="Escribe tu pregunta aquí…" maxlength="5000"></textarea>
-        <button id="send" class="send" type="submit" aria-label="Enviar">➤</button>
-      </div>
-      <p class="disclaimer">HumanIA puede equivocarse. Verifica información importante con tu maestro.</p>
-    </form>
-  </main>
+
+    </aside>
+
+    <main class="main">
+
+      <header class="topbar">
+        <button id="menuBtn" class="menu-button" type="button"
+          aria-label="Abrir menú">☰</button>
+
+        <div class="topbar-label">
+          <span class="status-dot"></span>
+          Tu espacio de aprendizaje
+        </div>
+
+        <div class="profile-avatar">H</div>
+      </header>
+
+      <section id="intro" class="intro">
+
+        <div class="intro-symbol">
+          <span>H</span>
+        </div>
+
+        <p class="intro-overline">TU ASISTENTE INTELIGENTE</p>
+
+        <h2>Hola, ¿qué vamos a<br>
+          <span>aprender hoy?</span>
+        </h2>
+
+        <p class="intro-description">
+          Explora tus dudas, comprende nuevos temas<br>
+          y aprende a tu propio ritmo.
+        </p>
+
+        <div class="suggestions">
+
+          <button data-prompt="Explícame las capas de la Tierra de forma sencilla">
+            <span class="suggestion-icon">◉</span>
+            <span>
+              <strong>Explorar un tema</strong>
+              <small>Aprende algo nuevo</small>
+            </span>
+            <span class="suggestion-arrow">→</span>
+          </button>
+
+          <button data-prompt="Ayúdame a resolver esta operación paso a paso: 25 × 14">
+            <span class="suggestion-icon">∑</span>
+            <span>
+              <strong>Resolver matemáticas</strong>
+              <small>Comprende cada procedimiento</small>
+            </span>
+            <span class="suggestion-arrow">→</span>
+          </button>
+
+          <button data-prompt="Ayúdame a preparar un resumen escolar">
+            <span class="suggestion-icon">▤</span>
+            <span>
+              <strong>Crear un resumen</strong>
+              <small>Organiza tus ideas</small>
+            </span>
+            <span class="suggestion-arrow">→</span>
+          </button>
+
+        </div>
+      </section>
+
+      <section id="messages" class="messages" aria-live="polite"></section>
+
+      <form id="composer" class="composer">
+
+        <div class="controls">
+          <select id="mode" aria-label="Modo de ayuda">
+            <option value="tarea">Ayuda con tareas</option>
+            <option value="trabajo">Crear trabajo escolar</option>
+            <option value="redaccion">Redacción natural</option>
+            <option value="explicacion">Explicar paso a paso</option>
+          </select>
+
+          <select id="level" aria-label="Nivel escolar">
+            <option>Primaria</option>
+            <option selected>Secundaria</option>
+            <option>Preparatoria</option>
+          </select>
+
+          <select id="tone" aria-label="Estilo de respuesta">
+            <option>Sencillo y natural</option>
+            <option>Detallado</option>
+            <option>Divertido</option>
+            <option>Formal</option>
+          </select>
+        </div>
+
+        <div id="previewWrap" class="preview-wrap hidden">
+          <img id="preview" alt="Imagen adjunta">
+          <button id="removeImage" type="button"
+            aria-label="Quitar imagen">×</button>
+        </div>
+
+        <div class="inputrow">
+
+          <button id="micBtn" class="tool-button" type="button"
+            aria-label="Dictar pregunta" title="Dictar pregunta">
+            ♩
+          </button>
+
+          <label class="attach" for="imageInput"
+            title="Adjuntar imagen" aria-label="Adjuntar imagen">
+            ＋
+          </label>
+
+          <input id="imageInput" type="file"
+            accept="image/png,image/jpeg,image/webp" hidden>
+
+          <textarea id="question" rows="1"
+            placeholder="Escribe tu pregunta..."
+            maxlength="5000"></textarea>
+
+          <button id="send" class="send" type="submit"
+            aria-label="Enviar mensaje">
+            ↑
+          </button>
+
+        </div>
+
+        <p class="disclaimer">
+          HumanIA puede cometer errores. Verifica la información importante.
+        </p>
+
+      </form>
+
+    </main>
+  </div>
+
   <script src="/app.js"></script>
+
 </body>
 </html>
