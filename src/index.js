@@ -74,11 +74,15 @@ Pregunta del estudiante: ${question}
         const data = await result.json();
 
         if (!result.ok) {
-          return Response.json(
-            { error: "Gemini no pudo responder. Revisa la configuración." },
-            { status: 502 }
-          );
-        }
+  return Response.json(
+    {
+      error: `Gemini respondió ${result.status}: ${
+        data?.error?.message || "Error desconocido"
+      }`
+    },
+    { status: 502 }
+  );
+}
 
         const answer =
           data.candidates?.[0]?.content?.parts
