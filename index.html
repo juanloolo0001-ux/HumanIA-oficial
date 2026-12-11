@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d5dfc">
+  <title>HumanIA — Tu maestro virtual</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand"><div class="logo">H</div><div><h1>HumanIA</h1><p>Tu maestro virtual ✨</p></div></div>
+      <button id="newChat" class="secondary" type="button">＋ Nuevo chat</button>
+    </header>
+    <section class="intro" id="intro">
+      <div class="spark">✦</div>
+      <h2>¡Hola! Soy HumanIA</h2>
+      <p>Estoy aquí para ayudarte a aprender. ¿Qué vamos a descubrir hoy?</p>
+      <div class="suggestions">
+        <button data-prompt="Explícame las capas de la Tierra de forma sencilla">🌎 Explícame un tema</button>
+        <button data-prompt="Ayúdame a resolver esta operación paso a paso: 25 × 14">🧮 Resolver matemáticas</button>
+        <button data-prompt="Ayúdame a preparar un resumen escolar">📚 Crear un resumen</button>
+      </div>
+    </section>
+    <section id="messages" class="messages" aria-live="polite"></section>
+    <form id="composer" class="composer">
+      <div class="controls">
+        <select id="mode" aria-label="Modo">
+          <option value="tarea">Ayuda con tareas</option>
+          <option value="trabajo">Crear trabajo escolar</option>
+          <option value="redaccion">Redacción natural</option>
+          <option value="explicacion">Explicar paso a paso</option>
+        </select>
+        <select id="level" aria-label="Nivel">
+          <option>Primaria</option><option selected>Secundaria</option><option>Preparatoria</option>
+        </select>
+        <select id="tone" aria-label="Estilo">
+          <option>Sencillo y natural</option><option>Detallado</option><option>Divertido</option><option>Formal</option>
+        </select>
+      </div>
+      <div id="previewWrap" class="preview-wrap hidden"><img id="preview" alt="Imagen adjunta"><button id="removeImage" type="button" aria-label="Quitar imagen">×</button></div>
+      <div class="inputrow">
+        <label class="attach" for="imageInput" title="Adjuntar imagen">＋</label>
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <textarea id="question" rows="1" placeholder="Escribe tu pregunta aquí…" maxlength="5000"></textarea>
+        <button id="send" class="send" type="submit" aria-label="Enviar">➤</button>
+      </div>
+      <p class="disclaimer">HumanIA puede equivocarse. Verifica información importante con tu maestro.</p>
+    </form>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
