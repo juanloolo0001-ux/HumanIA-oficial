@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.studio/wrangler-schema.json",
+  "name": "humania-oficial",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  }
+}
