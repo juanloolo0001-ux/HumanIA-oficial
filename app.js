@@ -1,3 +1,4 @@
+
 const $ = (s) => document.querySelector(s);
 
 const form = $('#composer');
@@ -11,15 +12,25 @@ const historyContainer = $('#chatHistory');
 const sendButton = $('#send');
 const micButton = $('#micBtn');
 
+const sidebar = $('.sidebar');
+const menuButton = $('#menuBtn');
+
+const modalOverlay = $('#modalOverlay');
+const modalTitle = $('#modalTitle');
+const modalContent = $('#modalContent');
+const modalClose = $('#modalClose');
+
 let imageData = null;
 let busy = false;
 let currentChat = null;
 
 const STORAGE_KEY = 'humania_chats_v1';
 
+// CREAR Y GUARDAR CONVERSACIONES
+
 function createChat() {
   return {
-    id: Date.now().toString(),
+    id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
     title: 'Nueva conversación',
     messages: [],
     updatedAt: Date.now()
@@ -50,10 +61,24 @@ function updateChat() {
 
   currentChat.updatedAt = Date.now();
 
-  const firstUserMessage = currentChat.messages.find(m => m.role === 'user');
+  const firstUserMessage = currentChat.messages.find(
+    m => m.role === 'user'
+  );
 
   if (firstUserMessage) {
-    currentChat.title = firstUserMessage.text.slice(0, 40) || 'Conversación';
+    currentChat.title =
+      firstUserMessage.text.slice(0, 40) || 'Conversación';
+  }
+
+  // Asegurar que la conversación actual se encuentre en el historial.
+  const existingIndex = chats.findIndex(
+    c => c.id === currentChat.id
+  );
+
+  if (existingIndex === -1) {
+    chats.push(currentChat);
+  } else {
+    chats[existingIndex] = currentChat;
   }
 
   saveChats();
@@ -61,6 +86,8 @@ function updateChat() {
 }
 
 function startNewChat() {
+  if (busy) return;
+
   currentChat = createChat();
 
   messages.replaceChildren();
@@ -70,18 +97,30 @@ function startNewChat() {
   imageInput.value = '';
   previewWrap.classList.add('hidden');
 
+  $('#intro').classList.remove('hidden');
+
   fitTextarea();
   question.focus();
+
+  renderHistory();
 }
 
 function openChat(id) {
+  if (busy) return;
+
   const chat = chats.find(c => c.id === id);
   if (!chat) return;
 
   currentChat = chat;
+
+  $('#intro').classList.add('hidden');
+
   renderMessages();
+
   question.value = '';
   fitTextarea();
+
+  if (sidebar) sidebar.classList.remove('open');
 }
 
 function renderHistory() {
@@ -98,6 +137,7 @@ function renderHistory() {
     item.className = 'chat-item';
 
     const openButton = document.createElement('button');
+
     openButton.textContent = chat.title || 'Conversación';
     openButton.title = chat.title;
     openButton.style.flex = '1';
@@ -106,11 +146,15 @@ function renderHistory() {
     openButton.style.textOverflow = 'ellipsis';
     openButton.style.whiteSpace = 'nowrap';
 
-    openButton.addEventListener('click', () => openChat(chat.id));
+    openButton.addEventListener('click', () => {
+      openChat(chat.id);
+    });
 
     const deleteButton = document.createElement('button');
+
     deleteButton.textContent = '×';
     deleteButton.title = 'Eliminar conversación';
+    deleteButton.setAttribute('aria-label', 'Eliminar conversación');
     deleteButton.style.width = '30px';
     deleteButton.style.flexShrink = '0';
 
@@ -122,8 +166,9 @@ function renderHistory() {
       chats = chats.filter(c => c.id !== chat.id);
 
       if (currentChat && currentChat.id === chat.id) {
-        currentChat = null;
-        startNewChat();
+        currentChat = createChat();
+        messages.replaceChildren();
+        $('#intro').classList.remove('hidden');
       }
 
       saveChats();
@@ -138,6 +183,8 @@ function renderHistory() {
     historyContainer.appendChild(item);
   });
 }
+
+// MENSAJES
 
 function createMessageNode(message, index) {
   const node = document.createElement('div');
@@ -154,23 +201,27 @@ function createMessageNode(message, index) {
   node.append(label, content);
 
   const actions = document.createElement('div');
+
   actions.style.display = 'flex';
   actions.style.gap = '8px';
   actions.style.marginTop = '10px';
 
   if (message.role === 'user') {
     const editButton = document.createElement('button');
+
     editButton.textContent = '✎ Editar';
     editButton.className = 'side-button';
 
     editButton.addEventListener('click', () => {
       if (busy) return;
 
-      question.value = message.text;
+      question.value = message.text.replace('\n📷 Imagen adjunta', '');
 
       currentChat.messages = currentChat.messages.slice(0, index);
 
+      updateChat();
       renderMessages();
+
       fitTextarea();
       question.focus();
     });
@@ -180,6 +231,7 @@ function createMessageNode(message, index) {
 
   if (message.role === 'ai') {
     const speakButton = document.createElement('button');
+
     speakButton.textContent = '🔊 Leer respuesta';
     speakButton.className = 'side-button';
 
@@ -233,9 +285,12 @@ function addMessage(text, role) {
   return message;
 }
 
+// CAMPO DE TEXTO
+
 function fitTextarea() {
   question.style.height = 'auto';
-  question.style.height = Math.min(question.scrollHeight, 160) + 'px';
+  question.style.height =
+    Math.min(question.scrollHeight, 160) + 'px';
 }
 
 question.addEventListener('input', fitTextarea);
@@ -243,12 +298,17 @@ question.addEventListener('input', fitTextarea);
 document.querySelectorAll('[data-prompt]').forEach(btn => {
   btn.addEventListener('click', () => {
     question.value = btn.dataset.prompt;
+
+    $('#intro').classList.add('hidden');
+
     question.focus();
     fitTextarea();
   });
 });
 
 $('#newChat').addEventListener('click', startNewChat);
+
+// IMÁGENES
 
 imageInput.addEventListener('change', () => {
   const file = imageInput.files?.[0];
@@ -284,7 +344,7 @@ $('#removeImage').addEventListener('click', () => {
   previewWrap.classList.add('hidden');
 });
 
-// ENVIAR PREGUNTAS
+// ENVIAR PREGUNTAS A HUMANIA
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -301,7 +361,10 @@ form.addEventListener('submit', async (e) => {
   busy = true;
   sendButton.disabled = true;
 
-  const userText = text || 'Analiza la imagen adjunta y ayúdame a comprenderla.';
+  $('#intro').classList.add('hidden');
+
+  const userText =
+    text || 'Analiza la imagen adjunta y ayúdame a comprenderla.';
 
   addMessage(
     userText + (imageData ? '\n📷 Imagen adjunta' : ''),
@@ -316,10 +379,10 @@ form.addEventListener('submit', async (e) => {
     'ai'
   );
 
-  const answerNode = messages.lastElementChild.querySelector('.message-content');
+  const answerNode =
+    messages.lastElementChild.querySelector('.message-content');
 
   answerNode.textContent = 'HumanIA está pensando…';
-
   answerNode.parentElement.classList.add('loading');
 
   const payload = {
@@ -369,7 +432,7 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-// LEER RESPUESTAS EN VOZ ALTA
+// LEER RESPUESTAS
 
 function speakText(text) {
   if (!('speechSynthesis' in window)) {
@@ -388,7 +451,7 @@ function speakText(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-// MICRÓFONO
+// DICTADO POR MICRÓFONO
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -433,12 +496,206 @@ if (micButton) {
 
 // MENÚ MÓVIL
 
-const menuButton = $('#menuBtn');
-const sidebar = $('.sidebar');
-
 if (menuButton && sidebar) {
   menuButton.addEventListener('click', () => {
     sidebar.classList.toggle('open');
+  });
+}
+
+// VENTANAS DE CONFIGURACIÓN, AYUDA, CUENTA Y PREMIUM
+
+function openModal(title, content) {
+  if (!modalOverlay || !modalTitle || !modalContent) return;
+
+  modalTitle.textContent = title;
+  modalContent.innerHTML = content;
+
+  modalOverlay.classList.remove('hidden');
+}
+
+function closeModal() {
+  if (!modalOverlay) return;
+
+  modalOverlay.classList.add('hidden');
+}
+
+if (modalClose) {
+  modalClose.addEventListener('click', closeModal);
+}
+
+if (modalOverlay) {
+  modalOverlay.addEventListener('click', (e) => {
+    if (e.target === modalOverlay) {
+      closeModal();
+    }
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeModal();
+  }
+});
+
+// CONFIGURACIÓN
+
+const settingsBtn = $('#settingsBtn');
+
+if (settingsBtn) {
+  settingsBtn.addEventListener('click', () => {
+    openModal(
+      'Configuración',
+      `
+        <div class="modal-section">
+          <label for="settingsMode">Modo de ayuda</label>
+          <select id="settingsMode">
+            <option value="tarea">Ayuda con tareas</option>
+            <option value="trabajo">Crear trabajo escolar</option>
+            <option value="redaccion">Redacción natural</option>
+            <option value="explicacion">Explicar paso a paso</option>
+          </select>
+        </div>
+
+        <div class="modal-section">
+          <label for="settingsLevel">Nivel escolar</label>
+          <select id="settingsLevel">
+            <option>Primaria</option>
+            <option>Secundaria</option>
+            <option>Preparatoria</option>
+          </select>
+        </div>
+
+        <div class="modal-section">
+          <label for="settingsTone">Estilo de respuesta</label>
+          <select id="settingsTone">
+            <option>Sencillo y natural</option>
+            <option>Detallado</option>
+            <option>Divertido</option>
+            <option>Formal</option>
+          </select>
+        </div>
+
+        <button id="saveSettings" class="send" type="button">
+          Guardar cambios
+        </button>
+      `
+    );
+
+    $('#settingsMode').value = $('#mode').value;
+    $('#settingsLevel').value = $('#level').value;
+    $('#settingsTone').value = $('#tone').value;
+
+    $('#saveSettings').addEventListener('click', () => {
+      $('#mode').value = $('#settingsMode').value;
+      $('#level').value = $('#settingsLevel').value;
+      $('#tone').value = $('#settingsTone').value;
+
+      closeModal();
+      alert('¡Configuración guardada!');
+    });
+  });
+}
+
+// AYUDA
+
+const helpBtn = $('#helpBtn');
+
+if (helpBtn) {
+  helpBtn.addEventListener('click', () => {
+    openModal(
+      'Centro de ayuda',
+      `
+        <div class="help-content">
+          <h3>¿Cómo usar HumanIA?</h3>
+          <p>Escribe tu pregunta en el cuadro de texto y presiona la flecha para enviarla.</p>
+
+          <h3>¿Cómo adjuntar una imagen?</h3>
+          <p>Presiona el botón + junto al cuadro de texto y selecciona una imagen.</p>
+
+          <h3>¿Cómo usar el micrófono?</h3>
+          <p>Presiona el icono del micrófono y dicta tu pregunta. Tu navegador debe permitir el acceso.</p>
+
+          <h3>¿Cómo guardar mis conversaciones?</h3>
+          <p>HumanIA guarda tu historial en el almacenamiento de este navegador. Si borras los datos del navegador, podrías perderlo.</p>
+
+          <h3>¿HumanIA siempre tiene la razón?</h3>
+          <p>No. Verifica la información importante con tus libros, maestros u otras fuentes confiables.</p>
+        </div>
+      `
+    );
+  });
+}
+
+// MI CUENTA
+
+const accountBtn = $('#accountBtn');
+
+if (accountBtn) {
+  accountBtn.addEventListener('click', () => {
+    openModal(
+      'Mi cuenta',
+      `
+        <div class="account-content">
+          <div class="account-avatar">H</div>
+
+          <h3>Bienvenido a HumanIA</h3>
+
+          <p>En el futuro podrás iniciar sesión para sincronizar tus conversaciones y preferencias.</p>
+
+          <button id="googleLoginBtn" class="google-button" type="button">
+            <span>G</span>
+            Continuar con Google
+          </button>
+
+          <p class="account-note">
+            El inicio de sesión con Google requiere una configuración de autenticación.
+          </p>
+        </div>
+      `
+    );
+
+    $('#googleLoginBtn').addEventListener('click', () => {
+      alert('El inicio de sesión con Google todavía necesita configurarse.');
+    });
+  });
+}
+
+// HUMANIA PREMIUM
+
+const premiumBtn = $('#premiumBtn');
+
+if (premiumBtn) {
+  premiumBtn.addEventListener('click', () => {
+    openModal(
+      'HumanIA Premium',
+      `
+        <div class="premium-content">
+          <div class="premium-price">$100 <small>MXN / mes</small></div>
+
+          <p>Una experiencia de aprendizaje más completa.</p>
+
+          <ul>
+            <li>✦ Sin anuncios</li>
+            <li>✦ Explicaciones más detalladas</li>
+            <li>✦ Más preguntas disponibles</li>
+            <li>✦ Más archivos, fotos y documentos</li>
+            <li>✦ Nuevas funciones Premium</li>
+          </ul>
+
+          <button id="premiumSubscribeBtn" class="send" type="button">
+            Próximamente
+          </button>
+
+          <p class="account-note">
+            La suscripción todavía no está disponible.
+          </p>
+        </div>
+      `
+    );
+
+    $('#premiumSubscribeBtn').addEventListener('click', () => {
+      alert('¡HumanIA Premium estará disponible próximamente!');
+    });
   });
 }
 
@@ -449,7 +706,10 @@ if (chats.length > 0) {
     (a, b) => b.updatedAt - a.updatedAt
   )[0];
 
+  $('#intro').classList.add('hidden');
+
   renderMessages();
+
 } else {
   currentChat = createChat();
 }
