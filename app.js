@@ -56,6 +56,12 @@ function saveChats() {
   }
 }
 
+function closeSidebar() {
+  if (sidebar) {
+    sidebar.classList.remove('open');
+  }
+}
+
 function updateChat() {
   if (!currentChat) return;
 
@@ -70,7 +76,6 @@ function updateChat() {
       firstUserMessage.text.slice(0, 40) || 'Conversación';
   }
 
-  // Asegurar que la conversación actual se encuentre en el historial.
   const existingIndex = chats.findIndex(
     c => c.id === currentChat.id
   );
@@ -102,6 +107,7 @@ function startNewChat() {
   fitTextarea();
   question.focus();
 
+  closeSidebar();
   renderHistory();
 }
 
@@ -120,7 +126,7 @@ function openChat(id) {
   question.value = '';
   fitTextarea();
 
-  if (sidebar) sidebar.classList.remove('open');
+  closeSidebar();
 }
 
 function renderHistory() {
@@ -497,8 +503,21 @@ if (micButton) {
 // MENÚ MÓVIL
 
 if (menuButton && sidebar) {
-  menuButton.addEventListener('click', () => {
+  menuButton.addEventListener('click', (e) => {
+    e.stopPropagation();
     sidebar.classList.toggle('open');
+  });
+
+  // Cerrar al tocar cualquier parte fuera del menú.
+  document.addEventListener('click', (e) => {
+    if (!sidebar.classList.contains('open')) return;
+
+    if (
+      !sidebar.contains(e.target) &&
+      !menuButton.contains(e.target)
+    ) {
+      closeSidebar();
+    }
   });
 }
 
@@ -534,6 +553,7 @@ if (modalOverlay) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeModal();
+    closeSidebar();
   }
 });
 
