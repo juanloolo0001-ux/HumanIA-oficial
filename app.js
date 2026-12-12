@@ -1,738 +1,738 @@
 
-const $ = (s) => document.querySelector(s);
+const $ = (selector) => document.querySelector(selector);
 
-const form = $('#composer');
-const question = $('#question');
-const messages = $('#messages');
-const imageInput = $('#imageInput');
-const previewWrap = $('#previewWrap');
-const preview = $('#preview');
+const form = $("#composer");
+const question = $("#question");
+const messages = $("#messages");
+const imageInput = $("#imageInput");
+const preview = $("#preview");
+const previewWrap = $("#previewWrap");
+const removeImage = $("#removeImage");
+const historyContainer = $("#chatHistory");
+const sendButton = $("#send");
+const micButton = $("#micBtn");
+const sidebar = $("#sidebar");
+const menuButton = $("#menuBtn");
+const modalOverlay = $("#modalOverlay");
+const modalTitle = $("#modalTitle");
+const modalContent = $("#modalContent");
+const modalClose = $("#modalClose");
 
-const historyContainer = $('#chatHistory');
-const sendButton = $('#send');
-const micButton = $('#micBtn');
+// HUMANIA STUDY
+const studyBtn = $("#studyBtn");
+const studyView = $("#studyView");
+const studyImage = $("#studyImage");
+const studyPreview = $("#studyPreview");
+const studyPreviewWrap = $("#studyPreviewWrap");
+const studyRemoveImage = $("#studyRemoveImage");
+const generateStudy = $("#generateStudy");
+const studyStatus = $("#studyStatus");
+const studyResults = $("#studyResults");
 
-const sidebar = $('.sidebar');
-const menuButton = $('#menuBtn');
+let attachedImage = null;
+let studyAttachedImage = null;
+let recognition = null;
 
-const modalOverlay = $('#modalOverlay');
-const modalTitle = $('#modalTitle');
-const modalContent = $('#modalContent');
-const modalClose = $('#modalClose');
+const STORAGE_KEY = "humania_chats_v1";
 
-let imageData = null;
-let busy = false;
+let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let currentChat = null;
 
-const STORAGE_KEY = 'humania_chats_v1';
+// ==========================================
+// CHAT HISTORY
+// ==========================================
 
-// CREAR Y GUARDAR CONVERSACIONES
+function saveChats() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+}
 
 function createChat() {
-  return {
-    id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
-    title: 'Nueva conversación',
+  const chat = {
+    id: Date.now().toString(),
+    title: "Nuevo chat",
     messages: [],
     updatedAt: Date.now()
   };
-}
 
-function loadChats() {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
-}
-
-let chats = loadChats();
-
-function saveChats() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
-  } catch {
-    alert('No se pudo guardar el historial. El almacenamiento del navegador puede estar lleno.');
-  }
-}
-
-function closeSidebar() {
-  if (sidebar) {
-    sidebar.classList.remove('open');
-  }
-}
-
-function updateChat() {
-  if (!currentChat) return;
-
-  currentChat.updatedAt = Date.now();
-
-  const firstUserMessage = currentChat.messages.find(
-    m => m.role === 'user'
-  );
-
-  if (firstUserMessage) {
-    currentChat.title =
-      firstUserMessage.text.slice(0, 40) || 'Conversación';
-  }
-
-  const existingIndex = chats.findIndex(
-    c => c.id === currentChat.id
-  );
-
-  if (existingIndex === -1) {
-    chats.push(currentChat);
-  } else {
-    chats[existingIndex] = currentChat;
-  }
+  chats.unshift(chat);
+  currentChat = chat;
 
   saveChats();
   renderHistory();
-}
-
-function startNewChat() {
-  if (busy) return;
-
-  currentChat = createChat();
-
-  messages.replaceChildren();
-  question.value = '';
-
-  imageData = null;
-  imageInput.value = '';
-  previewWrap.classList.add('hidden');
-
-  $('#intro').classList.remove('hidden');
-
-  fitTextarea();
-  question.focus();
-
-  closeSidebar();
-  renderHistory();
-}
-
-function openChat(id) {
-  if (busy) return;
-
-  const chat = chats.find(c => c.id === id);
-  if (!chat) return;
-
-  currentChat = chat;
-
-  $('#intro').classList.add('hidden');
-
   renderMessages();
 
-  question.value = '';
-  fitTextarea();
-
-  closeSidebar();
+  return chat;
 }
 
 function renderHistory() {
-  if (!historyContainer) return;
+  historyContainer.innerHTML = "";
 
-  historyContainer.replaceChildren();
+  chats.forEach((chat) => {
+    const item = document.createElement("div");
+    item.className = "history-item";
 
-  const sortedChats = [...chats].sort(
-    (a, b) => b.updatedAt - a.updatedAt
-  );
+    const title = document.createElement("button");
+    title.type = "button";
+    title.className = "history-chat";
+    title.textContent = chat.title;
 
-  sortedChats.forEach(chat => {
-    const item = document.createElement('div');
-    item.className = 'chat-item';
-
-    const openButton = document.createElement('button');
-
-    openButton.textContent = chat.title || 'Conversación';
-    openButton.title = chat.title;
-    openButton.style.flex = '1';
-    openButton.style.minWidth = '0';
-    openButton.style.overflow = 'hidden';
-    openButton.style.textOverflow = 'ellipsis';
-    openButton.style.whiteSpace = 'nowrap';
-
-    openButton.addEventListener('click', () => {
-      openChat(chat.id);
-    });
-
-    const deleteButton = document.createElement('button');
-
-    deleteButton.textContent = '×';
-    deleteButton.title = 'Eliminar conversación';
-    deleteButton.setAttribute('aria-label', 'Eliminar conversación');
-    deleteButton.style.width = '30px';
-    deleteButton.style.flexShrink = '0';
-
-    deleteButton.addEventListener('click', (e) => {
-      e.stopPropagation();
-
-      if (!confirm('¿Eliminar esta conversación?')) return;
-
-      chats = chats.filter(c => c.id !== chat.id);
-
-      if (currentChat && currentChat.id === chat.id) {
-        currentChat = createChat();
-        messages.replaceChildren();
-        $('#intro').classList.remove('hidden');
-      }
-
-      saveChats();
+    title.addEventListener("click", () => {
+      currentChat = chat;
+      showChat();
+      renderMessages();
       renderHistory();
     });
 
-    item.style.display = 'flex';
-    item.style.alignItems = 'center';
-    item.style.gap = '5px';
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "history-delete";
+    deleteButton.textContent = "×";
+    deleteButton.title = "Eliminar chat";
 
-    item.append(openButton, deleteButton);
+    deleteButton.addEventListener("click", () => {
+      chats = chats.filter((item) => item.id !== chat.id);
+
+      if (currentChat?.id === chat.id) {
+        currentChat = null;
+      }
+
+      saveChats();
+
+      if (!currentChat) {
+        createChat();
+      } else {
+        renderHistory();
+        renderMessages();
+      }
+    });
+
+    item.append(title, deleteButton);
     historyContainer.appendChild(item);
   });
 }
 
-// MENSAJES
-
-function createMessageNode(message, index) {
-  const node = document.createElement('div');
-  node.className = `message ${message.role}`;
-
-  const label = document.createElement('span');
-  label.className = 'label';
-  label.textContent = message.role === 'user' ? 'Tú' : 'HumanIA';
-
-  const content = document.createElement('div');
-  content.className = 'message-content';
-  content.textContent = message.text;
-
-  node.append(label, content);
-
-  const actions = document.createElement('div');
-
-  actions.style.display = 'flex';
-  actions.style.gap = '8px';
-  actions.style.marginTop = '10px';
-
-  if (message.role === 'user') {
-    const editButton = document.createElement('button');
-
-    editButton.textContent = '✎ Editar';
-    editButton.className = 'side-button';
-
-    editButton.addEventListener('click', () => {
-      if (busy) return;
-
-      question.value = message.text.replace('\n📷 Imagen adjunta', '');
-
-      currentChat.messages = currentChat.messages.slice(0, index);
-
-      updateChat();
-      renderMessages();
-
-      fitTextarea();
-      question.focus();
-    });
-
-    actions.appendChild(editButton);
-  }
-
-  if (message.role === 'ai') {
-    const speakButton = document.createElement('button');
-
-    speakButton.textContent = '🔊 Leer respuesta';
-    speakButton.className = 'side-button';
-
-    speakButton.addEventListener('click', () => {
-      speakText(message.text);
-    });
-
-    actions.appendChild(speakButton);
-  }
-
-  if (actions.children.length) {
-    node.appendChild(actions);
-  }
-
-  return node;
-}
-
 function renderMessages() {
-  messages.replaceChildren();
+  messages.innerHTML = "";
 
   if (!currentChat) return;
 
-  currentChat.messages.forEach((message, index) => {
-    messages.appendChild(createMessageNode(message, index));
+  currentChat.messages.forEach((message) => {
+    const node = document.createElement("div");
+    node.className = `message ${message.role}`;
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+    content.textContent = message.content;
+
+    node.appendChild(content);
+    messages.appendChild(node);
   });
 
   messages.scrollTop = messages.scrollHeight;
 }
 
-function addMessage(text, role) {
+function addMessage(role, content) {
   if (!currentChat) {
-    currentChat = createChat();
+    createChat();
   }
 
-  const message = {
-    text,
-    role,
-    createdAt: Date.now()
-  };
+  currentChat.messages.push({ role, content });
+  currentChat.updatedAt = Date.now();
 
-  currentChat.messages.push(message);
+  if (currentChat.title === "Nuevo chat" && role === "user") {
+    currentChat.title = content.slice(0, 35);
+  }
 
-  messages.appendChild(
-    createMessageNode(message, currentChat.messages.length - 1)
+  saveChats();
+  renderHistory();
+  renderMessages();
+}
+
+function showChat() {
+  studyView.classList.add("hidden");
+  $("#intro").classList.toggle(
+    "hidden",
+    currentChat && currentChat.messages.length > 0
   );
-
-  messages.scrollTop = messages.scrollHeight;
-
-  updateChat();
-
-  return message;
+  messages.classList.remove("hidden");
+  form.classList.remove("hidden");
 }
 
-// CAMPO DE TEXTO
+function openStudy() {
+  $("#intro").classList.add("hidden");
+  messages.classList.add("hidden");
+  form.classList.add("hidden");
+  studyView.classList.remove("hidden");
 
-function fitTextarea() {
-  question.style.height = 'auto';
-  question.style.height =
-    Math.min(question.scrollHeight, 160) + 'px';
+  sidebar.classList.remove("open");
 }
 
-question.addEventListener('input', fitTextarea);
-
-document.querySelectorAll('[data-prompt]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    question.value = btn.dataset.prompt;
-
-    $('#intro').classList.add('hidden');
-
-    question.focus();
-    fitTextarea();
-  });
+$("#newChat").addEventListener("click", () => {
+  createChat();
+  showChat();
+  sidebar.classList.remove("open");
 });
 
-$('#newChat').addEventListener('click', startNewChat);
+studyBtn.addEventListener("click", openStudy);
 
-// IMÁGENES
+$("#studyBtn").addEventListener("click", () => {
+  studyStatus.textContent = "";
+});
 
-imageInput.addEventListener('change', () => {
-  const file = imageInput.files?.[0];
+
+// ==========================================
+// CHAT API
+// ==========================================
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const text = question.value.trim();
+
+  if (!text && !attachedImage) return;
+
+  const userText = text || "Analiza la imagen que adjunté.";
+
+  addMessage("user", userText);
+
+  question.value = "";
+  sendButton.disabled = true;
+
+  const loading = document.createElement("div");
+  loading.className = "message assistant";
+  loading.textContent = "HumanIA está pensando...";
+  messages.appendChild(loading);
+
+  try {
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        question: text,
+        mode: $("#mode").value,
+        level: $("#level").value,
+        tone: $("#tone").value,
+        image: attachedImage
+      })
+    });
+
+    const data = await response.json();
+
+    loading.remove();
+
+    if (!response.ok) {
+      addMessage("assistant", data.error || "Ocurrió un error.");
+      return;
+    }
+
+    addMessage("assistant", data.answer || "No recibí una respuesta.");
+
+  } catch (error) {
+    loading.remove();
+    addMessage("assistant", "No pude conectarme con el servidor.");
+  } finally {
+    sendButton.disabled = false;
+    clearAttachedImage();
+  }
+});
+
+
+// ==========================================
+// CHAT IMAGE
+// ==========================================
+
+imageInput.addEventListener("change", () => {
+  const file = imageInput.files[0];
 
   if (!file) return;
 
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    alert('Elige una imagen JPG, PNG o WEBP.');
-    imageInput.value = '';
+  if (file.size > 4 * 1024 * 1024) {
+    alert("La imagen debe pesar menos de 4 MB.");
+    imageInput.value = "";
     return;
   }
 
-  if (file.size > 4 * 1024 * 1024) {
-    alert('La imagen debe pesar menos de 4 MB.');
-    imageInput.value = '';
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    alert("Selecciona una imagen JPG, PNG o WEBP.");
+    imageInput.value = "";
     return;
   }
 
   const reader = new FileReader();
 
   reader.onload = () => {
-    imageData = reader.result;
-    preview.src = imageData;
-    previewWrap.classList.remove('hidden');
+    attachedImage = reader.result;
+    preview.src = attachedImage;
+    previewWrap.classList.remove("hidden");
   };
 
   reader.readAsDataURL(file);
 });
 
-$('#removeImage').addEventListener('click', () => {
-  imageData = null;
-  imageInput.value = '';
-  previewWrap.classList.add('hidden');
-});
+function clearAttachedImage() {
+  attachedImage = null;
+  imageInput.value = "";
+  preview.src = "";
+  previewWrap.classList.add("hidden");
+}
 
-// ENVIAR PREGUNTAS A HUMANIA
+removeImage.addEventListener("click", clearAttachedImage);
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
 
-  if (busy) return;
+// ==========================================
+// HUMANIA STUDY IMAGE
+// ==========================================
 
-  const text = question.value.trim();
+studyImage.addEventListener("change", () => {
+  const file = studyImage.files[0];
 
-  if (!text && !imageData) {
-    alert('Escribe una pregunta o adjunta una imagen.');
+  if (!file) return;
+
+  if (file.size > 4 * 1024 * 1024) {
+    studyStatus.textContent = "La imagen debe pesar menos de 4 MB.";
+    studyImage.value = "";
     return;
   }
 
-  busy = true;
-  sendButton.disabled = true;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    studyStatus.textContent = "Selecciona una imagen JPG, PNG o WEBP.";
+    studyImage.value = "";
+    return;
+  }
 
-  $('#intro').classList.add('hidden');
+  const reader = new FileReader();
 
-  const userText =
-    text || 'Analiza la imagen adjunta y ayúdame a comprenderla.';
-
-  addMessage(
-    userText + (imageData ? '\n📷 Imagen adjunta' : ''),
-    'user'
-  );
-
-  question.value = '';
-  fitTextarea();
-
-  const answerMessage = addMessage(
-    'HumanIA está pensando…',
-    'ai'
-  );
-
-  const answerNode =
-    messages.lastElementChild.querySelector('.message-content');
-
-  answerNode.textContent = 'HumanIA está pensando…';
-  answerNode.parentElement.classList.add('loading');
-
-  const payload = {
-    question: text,
-    mode: $('#mode').value,
-    level: $('#level').value,
-    tone: $('#tone').value,
-    image: imageData
+  reader.onload = () => {
+    studyAttachedImage = reader.result;
+    studyPreview.src = studyAttachedImage;
+    studyPreviewWrap.classList.remove("hidden");
+    studyStatus.textContent = "Apuntes listos para estudiar.";
   };
 
-  imageData = null;
-  imageInput.value = '';
-  previewWrap.classList.add('hidden');
+  reader.readAsDataURL(file);
+});
+
+studyRemoveImage.addEventListener("click", () => {
+  studyAttachedImage = null;
+  studyImage.value = "";
+  studyPreview.src = "";
+  studyPreviewWrap.classList.add("hidden");
+  studyStatus.textContent = "";
+});
+
+
+// ==========================================
+// GENERATE STUDY ACTIVITIES
+// ==========================================
+
+generateStudy.addEventListener("click", async () => {
+  if (!studyAttachedImage) {
+    studyStatus.textContent = "Primero selecciona una foto de tus apuntes.";
+    return;
+  }
+
+  const selectedTypes = Array.from(
+    document.querySelectorAll('input[name="studyType"]:checked')
+  ).map((input) => input.value);
+
+  if (selectedTypes.length === 0) {
+    studyStatus.textContent = "Selecciona al menos una actividad.";
+    return;
+  }
+
+  generateStudy.disabled = true;
+  generateStudy.textContent = "✦ Creando actividades...";
+  studyStatus.textContent = "HumanIA Study está analizando tus apuntes...";
+  studyResults.classList.add("hidden");
+  studyResults.innerHTML = "";
 
   try {
-    const response = await fetch('/api/ask', {
-      method: 'POST',
+    const response = await fetch("/api/study/generate", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json"
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        image: studyAttachedImage,
+        activityTypes: selectedTypes
+      })
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || `Error ${response.status}`);
+      throw new Error(data.error || "No se pudieron generar las actividades.");
     }
 
-    answerMessage.text = data.answer || 'No recibí una respuesta.';
+    renderStudyActivities(data.activities);
 
-    updateChat();
-    renderMessages();
+    studyStatus.textContent = "¡Tus actividades están listas!";
+    studyResults.classList.remove("hidden");
 
-  } catch (err) {
-    answerMessage.text =
-      'No pude conectar con HumanIA. ' +
-      (err.message || 'Revisa la configuración del servidor.');
-
-    updateChat();
-    renderMessages();
-
+  } catch (error) {
+    studyStatus.textContent = error.message || "Ocurrió un error.";
   } finally {
-    busy = false;
-    sendButton.disabled = false;
-    question.focus();
+    generateStudy.disabled = false;
+    generateStudy.textContent = "✦ Generar actividades";
   }
 });
 
-// LEER RESPUESTAS
 
-function speakText(text) {
-  if (!('speechSynthesis' in window)) {
-    alert('Tu navegador no admite la lectura en voz alta.');
+// ==========================================
+// RENDER STUDY RESULTS
+// ==========================================
+
+function createStudyElement(tag, text, className) {
+  const element = document.createElement(tag);
+
+  if (text !== undefined && text !== null) {
+    element.textContent = text;
+  }
+
+  if (className) {
+    element.className = className;
+  }
+
+  return element;
+}
+
+function renderStudyActivities(activities) {
+  studyResults.innerHTML = "";
+
+  if (!activities) {
+    studyResults.textContent = "No se recibieron actividades.";
     return;
   }
 
-  window.speechSynthesis.cancel();
+  studyResults.appendChild(
+    createStudyElement("h2", activities.title || "Actividades de estudio")
+  );
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  if (activities.summary) {
+    studyResults.appendChild(
+      createStudyElement("p", activities.summary, "study-summary")
+    );
+  }
 
-  utterance.lang = 'es-MX';
-  utterance.rate = 0.95;
-  utterance.pitch = 1;
+  // EXAM
+  if (activities.quiz?.length) {
+    const section = createStudyElement("section", null, "study-result-card");
+    section.appendChild(createStudyElement("h3", "📝 Examen"));
 
-  window.speechSynthesis.speak(utterance);
-}
+    activities.quiz.forEach((item, index) => {
+      const questionCard = createStudyElement("div", null, "study-question");
 
-// DICTADO POR MICRÓFONO
+      questionCard.appendChild(
+        createStudyElement("h4", `${index + 1}. ${item.question}`)
+      );
 
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+      const options = document.createElement("div");
+      options.className = "study-answer-options";
 
-if (micButton) {
-  if (SpeechRecognition) {
-    const recognition = new SpeechRecognition();
+      (item.options || []).forEach((option) => {
+        const button = createStudyElement("button", option, "study-answer");
+        button.type = "button";
 
-    recognition.lang = 'es-MX';
-    recognition.continuous = false;
-    recognition.interimResults = false;
+        button.addEventListener("click", () => {
+          const buttons = options.querySelectorAll("button");
 
-    micButton.addEventListener('click', () => {
-      if (busy) return;
+          buttons.forEach((b) => {
+            b.disabled = true;
+          });
 
-      try {
-        recognition.start();
-      } catch {
-        alert('El micrófono ya está activo.');
-      }
+          const correct = option === item.correctAnswer;
+
+          button.classList.add(correct ? "correct" : "incorrect");
+
+          const feedback = createStudyElement(
+            "p",
+            correct
+              ? `¡Correcto! ${item.explanation || ""}`
+              : `La respuesta correcta es: ${item.correctAnswer}. ${item.explanation || ""}`,
+            "study-feedback"
+          );
+
+          questionCard.appendChild(feedback);
+        });
+
+        options.appendChild(button);
+      });
+
+      questionCard.appendChild(options);
+      section.appendChild(questionCard);
     });
 
-    recognition.onresult = (event) => {
-      const spokenText = event.results[0][0].transcript;
+    studyResults.appendChild(section);
+  }
 
-      question.value +=
-        (question.value ? ' ' : '') + spokenText;
+  // FLASHCARDS
+  if (activities.flashcards?.length) {
+    const section = createStudyElement("section", null, "study-result-card");
+    section.appendChild(createStudyElement("h3", "🗂️ Tarjetas de memoria"));
 
-      fitTextarea();
-      question.focus();
-    };
+    activities.flashcards.forEach((card) => {
+      const flashcard = createStudyElement("button", card.front, "study-flashcard");
+      flashcard.type = "button";
 
-    recognition.onerror = () => {
-      alert('No se pudo utilizar el micrófono. Revisa sus permisos.');
-    };
+      let showingAnswer = false;
 
-  } else {
-    micButton.disabled = true;
-    micButton.title = 'Tu navegador no admite dictado por voz';
+      flashcard.addEventListener("click", () => {
+        showingAnswer = !showingAnswer;
+
+        flashcard.textContent = showingAnswer
+          ? card.back
+          : card.front;
+      });
+
+      section.appendChild(flashcard);
+    });
+
+    studyResults.appendChild(section);
+  }
+
+  // TRUE OR FALSE
+  if (activities.true_false?.length) {
+    const section = createStudyElement("section", null, "study-result-card");
+    section.appendChild(createStudyElement("h3", "✓ Verdadero o falso"));
+
+    activities.true_false.forEach((item, index) => {
+      const card = createStudyElement("div", null, "study-question");
+
+      card.appendChild(
+        createStudyElement("h4", `${index + 1}. ${item.statement}`)
+      );
+
+      const options = document.createElement("div");
+      options.className = "study-answer-options";
+
+      [true, false].forEach((value) => {
+        const button = createStudyElement(
+          "button",
+          value ? "Verdadero" : "Falso",
+          "study-answer"
+        );
+
+        button.type = "button";
+
+        button.addEventListener("click", () => {
+          options.querySelectorAll("button").forEach((b) => {
+            b.disabled = true;
+          });
+
+          const correct = value === item.answer;
+
+          button.classList.add(correct ? "correct" : "incorrect");
+
+          card.appendChild(
+            createStudyElement(
+              "p",
+              `${correct ? "¡Correcto!" : "Respuesta incorrecta."} ${
+                item.explanation || ""
+              }`,
+              "study-feedback"
+            )
+          );
+        });
+
+        options.appendChild(button);
+      });
+
+      card.appendChild(options);
+      section.appendChild(card);
+    });
+
+    studyResults.appendChild(section);
+  }
+
+  // FILL BLANK
+  if (activities.fill_blank?.length) {
+    const section = createStudyElement("section", null, "study-result-card");
+    section.appendChild(createStudyElement("h3", "✏️ Completa los espacios"));
+
+    activities.fill_blank.forEach((item, index) => {
+      const card = createStudyElement("div", null, "study-question");
+
+      card.appendChild(
+        createStudyElement("h4", `${index + 1}. ${item.sentence}`)
+      );
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "study-fill-input";
+      input.placeholder = "Escribe tu respuesta";
+
+      const check = createStudyElement("button", "Comprobar", "study-answer");
+      check.type = "button";
+
+      check.addEventListener("click", () => {
+        const correct =
+          input.value.trim().toLowerCase() ===
+          String(item.answer).trim().toLowerCase();
+
+        card.appendChild(
+          createStudyElement(
+            "p",
+            correct
+              ? "¡Correcto!"
+              : `La respuesta es: ${item.answer}`,
+            "study-feedback"
+          )
+        );
+
+        check.disabled = true;
+      });
+
+      card.append(input, check);
+      section.appendChild(card);
+    });
+
+    studyResults.appendChild(section);
+  }
+
+  // MATCHING
+  if (activities.matching?.length) {
+    const section = createStudyElement("section", null, "study-result-card");
+    section.appendChild(createStudyElement("h3", "🔗 Relaciona conceptos"));
+
+    activities.matching.forEach((group) => {
+      (group.pairs || []).forEach((pair) => {
+        const card = createStudyElement("div", null, "study-matching-item");
+
+        card.appendChild(createStudyElement("strong", pair.left));
+        card.appendChild(createStudyElement("p", pair.right));
+
+        section.appendChild(card);
+      });
+    });
+
+    studyResults.appendChild(section);
   }
 }
 
-// MENÚ MÓVIL
 
-if (menuButton && sidebar) {
-  menuButton.addEventListener('click', (e) => {
-    e.stopPropagation();
-    sidebar.classList.toggle('open');
+// ==========================================
+// SUGGESTION BUTTONS
+// ==========================================
+
+document.querySelectorAll("[data-prompt]").forEach((button) => {
+  button.addEventListener("click", () => {
+    question.value = button.dataset.prompt;
+    question.focus();
   });
+});
 
-  // Cerrar al tocar cualquier parte fuera del menú.
-  document.addEventListener('click', (e) => {
-    if (!sidebar.classList.contains('open')) return;
 
-    if (
-      !sidebar.contains(e.target) &&
-      !menuButton.contains(e.target)
-    ) {
-      closeSidebar();
-    }
-  });
-}
+// ==========================================
+// VOICE DICTATION
+// ==========================================
 
-// VENTANAS DE CONFIGURACIÓN, AYUDA, CUENTA Y PREMIUM
+micButton.addEventListener("click", () => {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
 
-function openModal(title, content) {
-  if (!modalOverlay || !modalTitle || !modalContent) return;
+  if (!SpeechRecognition) {
+    alert("Tu navegador no admite dictado por voz.");
+    return;
+  }
 
-  modalTitle.textContent = title;
-  modalContent.innerHTML = content;
+  recognition = new SpeechRecognition();
+  recognition.lang = "es-MX";
+  recognition.continuous = false;
+  recognition.interimResults = false;
 
-  modalOverlay.classList.remove('hidden');
-}
+  recognition.onresult = (event) => {
+    question.value += event.results[0][0].transcript;
+  };
 
-function closeModal() {
-  if (!modalOverlay) return;
+  recognition.onerror = () => {
+    alert("No se pudo reconocer la voz.");
+  };
 
-  modalOverlay.classList.add('hidden');
-}
+  recognition.start();
+});
 
-if (modalClose) {
-  modalClose.addEventListener('click', closeModal);
-}
 
-if (modalOverlay) {
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) {
-      closeModal();
-    }
-  });
-}
+// ==========================================
+// SIDEBAR
+// ==========================================
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    closeModal();
-    closeSidebar();
+menuButton.addEventListener("click", () => {
+  sidebar.classList.toggle("open");
+});
+
+document.addEventListener("click", (event) => {
+  if (
+    window.innerWidth <= 768 &&
+    sidebar.classList.contains("open") &&
+    !sidebar.contains(event.target) &&
+    !menuButton.contains(event.target)
+  ) {
+    sidebar.classList.remove("open");
   }
 });
 
-// CONFIGURACIÓN
 
-const settingsBtn = $('#settingsBtn');
+// ==========================================
+// MODALS
+// ==========================================
 
-if (settingsBtn) {
-  settingsBtn.addEventListener('click', () => {
-    openModal(
-      'Configuración',
-      `
-        <div class="modal-section">
-          <label for="settingsMode">Modo de ayuda</label>
-          <select id="settingsMode">
-            <option value="tarea">Ayuda con tareas</option>
-            <option value="trabajo">Crear trabajo escolar</option>
-            <option value="redaccion">Redacción natural</option>
-            <option value="explicacion">Explicar paso a paso</option>
-          </select>
-        </div>
-
-        <div class="modal-section">
-          <label for="settingsLevel">Nivel escolar</label>
-          <select id="settingsLevel">
-            <option>Primaria</option>
-            <option>Secundaria</option>
-            <option>Preparatoria</option>
-          </select>
-        </div>
-
-        <div class="modal-section">
-          <label for="settingsTone">Estilo de respuesta</label>
-          <select id="settingsTone">
-            <option>Sencillo y natural</option>
-            <option>Detallado</option>
-            <option>Divertido</option>
-            <option>Formal</option>
-          </select>
-        </div>
-
-        <button id="saveSettings" class="send" type="button">
-          Guardar cambios
-        </button>
-      `
-    );
-
-    $('#settingsMode').value = $('#mode').value;
-    $('#settingsLevel').value = $('#level').value;
-    $('#settingsTone').value = $('#tone').value;
-
-    $('#saveSettings').addEventListener('click', () => {
-      $('#mode').value = $('#settingsMode').value;
-      $('#level').value = $('#settingsLevel').value;
-      $('#tone').value = $('#settingsTone').value;
-
-      closeModal();
-      alert('¡Configuración guardada!');
-    });
-  });
+function openModal(title, content) {
+  modalTitle.textContent = title;
+  modalContent.innerHTML = content;
+  modalOverlay.classList.remove("hidden");
 }
 
-// AYUDA
+modalClose.addEventListener("click", () => {
+  modalOverlay.classList.add("hidden");
+});
 
-const helpBtn = $('#helpBtn');
+modalOverlay.addEventListener("click", (event) => {
+  if (event.target === modalOverlay) {
+    modalOverlay.classList.add("hidden");
+  }
+});
 
-if (helpBtn) {
-  helpBtn.addEventListener('click', () => {
-    openModal(
-      'Centro de ayuda',
-      `
-        <div class="help-content">
-          <h3>¿Cómo usar HumanIA?</h3>
-          <p>Escribe tu pregunta en el cuadro de texto y presiona la flecha para enviarla.</p>
+$("#settingsBtn").addEventListener("click", () => {
+  openModal(
+    "Configuración",
+    "<p>La configuración de HumanIA estará disponible próximamente.</p>"
+  );
+});
 
-          <h3>¿Cómo adjuntar una imagen?</h3>
-          <p>Presiona el botón + junto al cuadro de texto y selecciona una imagen.</p>
+$("#helpBtn").addEventListener("click", () => {
+  openModal(
+    "Ayuda",
+    "<p>Escribe tus preguntas en el chat o utiliza HumanIA Study para practicar con tus apuntes.</p>"
+  );
+});
 
-          <h3>¿Cómo usar el micrófono?</h3>
-          <p>Presiona el icono del micrófono y dicta tu pregunta. Tu navegador debe permitir el acceso.</p>
+$("#accountBtn").addEventListener("click", () => {
+  openModal(
+    "Mi cuenta",
+    "<p>El sistema de cuentas estará disponible próximamente.</p>"
+  );
+});
 
-          <h3>¿Cómo guardar mis conversaciones?</h3>
-          <p>HumanIA guarda tu historial en el almacenamiento de este navegador. Si borras los datos del navegador, podrías perderlo.</p>
+$("#premiumBtn").addEventListener("click", () => {
+  openModal(
+    "HumanIA Premium",
+    "<p>HumanIA Premium ofrecerá más posibilidades de aprendizaje próximamente.</p>"
+  );
+});
 
-          <h3>¿HumanIA siempre tiene la razón?</h3>
-          <p>No. Verifica la información importante con tus libros, maestros u otras fuentes confiables.</p>
-        </div>
-      `
-    );
-  });
-}
 
-// MI CUENTA
-
-const accountBtn = $('#accountBtn');
-
-if (accountBtn) {
-  accountBtn.addEventListener('click', () => {
-    openModal(
-      'Mi cuenta',
-      `
-        <div class="account-content">
-          <div class="account-avatar">H</div>
-
-          <h3>Bienvenido a HumanIA</h3>
-
-          <p>En el futuro podrás iniciar sesión para sincronizar tus conversaciones y preferencias.</p>
-
-          <button id="googleLoginBtn" class="google-button" type="button">
-            <span>G</span>
-            Continuar con Google
-          </button>
-
-          <p class="account-note">
-            El inicio de sesión con Google requiere una configuración de autenticación.
-          </p>
-        </div>
-      `
-    );
-
-    $('#googleLoginBtn').addEventListener('click', () => {
-      alert('El inicio de sesión con Google todavía necesita configurarse.');
-    });
-  });
-}
-
-// HUMANIA PREMIUM
-
-const premiumBtn = $('#premiumBtn');
-
-if (premiumBtn) {
-  premiumBtn.addEventListener('click', () => {
-    openModal(
-      'HumanIA Premium',
-      `
-        <div class="premium-content">
-          <div class="premium-price">$100 <small>MXN / mes</small></div>
-
-          <p>Una experiencia de aprendizaje más completa.</p>
-
-          <ul>
-            <li>✦ Sin anuncios</li>
-            <li>✦ Explicaciones más detalladas</li>
-            <li>✦ Más preguntas disponibles</li>
-            <li>✦ Más archivos, fotos y documentos</li>
-            <li>✦ Nuevas funciones Premium</li>
-          </ul>
-
-          <button id="premiumSubscribeBtn" class="send" type="button">
-            Próximamente
-          </button>
-
-          <p class="account-note">
-            La suscripción todavía no está disponible.
-          </p>
-        </div>
-      `
-    );
-
-    $('#premiumSubscribeBtn').addEventListener('click', () => {
-      alert('¡HumanIA Premium estará disponible próximamente!');
-    });
-  });
-}
-
-// INICIALIZAR
+// ==========================================
+// STARTUP
+// ==========================================
 
 if (chats.length > 0) {
-  currentChat = [...chats].sort(
-    (a, b) => b.updatedAt - a.updatedAt
-  )[0];
-
-  $('#intro').classList.add('hidden');
-
-  renderMessages();
-
+  currentChat = chats[0];
 } else {
-  currentChat = createChat();
+  createChat();
 }
 
 renderHistory();
-fitTextarea();
+renderMessages();
+showChat();
