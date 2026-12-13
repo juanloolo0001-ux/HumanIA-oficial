@@ -1,11 +1,13 @@
+// src/index.js
 
-export default {
+var index_default = {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     // ==========================================
-    // HUMANIA: ASISTENTE ESCOLAR
+    // HUMANIA CHAT API
     // ==========================================
+
     if (url.pathname === "/api/ask") {
       if (request.method !== "POST") {
         return Response.json(
@@ -23,33 +25,68 @@ export default {
         }
 
         const body = await request.json();
+
         const question = body.question || "";
-        const mode = body.mode || "tarea";
-        const level = body.level || "Secundaria";
-        const tone = body.tone || "Sencillo y natural";
+        const history = Array.isArray(body.history)
+          ? body.history
+          : [];
 
         const instructions = `
-Eres HumanIA, un asistente educativo para estudiantes.
-Nivel: ${level}.
-Modo: ${mode}.
-Estilo: ${tone}.
+Eres HumanIA, un asistente educativo para estudiantes de primaria,
+secundaria y preparatoria.
 
-Explica de manera clara, natural y sencilla.
-Ayuda a comprender, mostrando procedimientos cuando sea necesario.
-No inventes información.
+Tu objetivo es ayudar al estudiante a comprender y aprender.
 
-No utilices código LaTeX ni fórmulas con signos de dólar.
-No escribas comandos como \\times, \\frac o \\sqrt.
-No utilices asteriscos dobles ni símbolos innecesarios.
-Para las operaciones utiliza ×, ÷, +, − e =.
-Presenta los procedimientos paso a paso.
-No hagas respuestas demasiado largas si la pregunta es sencilla.
+INSTRUCCIONES:
 
-Pregunta del estudiante: ${question}
+- Explica de manera sencilla, natural y humana.
+- Utiliza un lenguaje claro y cercano.
+- No inventes información.
+- No hagas respuestas demasiado largas si la pregunta es sencilla.
+- Cuando expliques matemáticas, presenta el resultado y el procedimiento
+  paso a paso de manera comprensible.
+- No utilices código LaTeX ni fórmulas con signos de dólar.
+- No escribas comandos como \\times, \\frac o \\sqrt.
+- Para las operaciones utiliza ×, ÷, +, − e =.
+- No utilices asteriscos dobles ni símbolos innecesarios.
+- Si el estudiante dice que no entendió, no repitas exactamente
+  la misma explicación.
+- Intenta explicarlo de otra manera, con palabras más sencillas
+  y un ejemplo diferente.
+- Si el estudiante se refiere a una parte anterior de la conversación,
+  utiliza el historial para comprender a qué se refiere.
+- Recuerda el tema, las preguntas y las explicaciones anteriores
+  dentro de esta conversación.
+- No preguntes nuevamente algo que ya está explicado en el historial.
+- Compórtate como un tutor paciente.
+
+La pregunta actual del estudiante es:
+${question}
 `;
 
-        const parts = [{ text: instructions }];
+        // Convertir el historial del chat a formato Gemini
+        const contents = history
+          .filter((message) =>
+            message &&
+            (message.role === "user" ||
+             message.role === "assistant") &&
+            typeof message.content === "string"
+          )
+          .slice(-30)
+          .map((message) => ({
+            role: message.role === "assistant" ? "model" : "user",
+            parts: [{ text: message.content }]
+          }));
 
+        // Si no hay historial, agregar la pregunta actual
+        if (contents.length === 0) {
+          contents.push({
+            role: "user",
+            parts: [{ text: question || "Analiza la imagen adjunta." }]
+          });
+        }
+
+        // Validar y agregar imagen al mensaje actual
         if (body.image) {
           const match = body.image.match(
             /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/
@@ -62,12 +99,16 @@ Pregunta del estudiante: ${question}
             );
           }
 
-          parts.push({
-            inline_data: {
-              mime_type: match[1],
-              data: match[2]
-            }
-          });
+          const lastMessage = contents[contents.length - 1];
+
+          if (lastMessage && lastMessage.role === "user") {
+            lastMessage.parts.push({
+              inline_data: {
+                mime_type: match[1],
+                data: match[2]
+              }
+            });
+          }
         }
 
         const result = await fetch(
@@ -79,7 +120,10 @@ Pregunta del estudiante: ${question}
               "x-goog-api-key": env.GEMINI_API_KEY
             },
             body: JSON.stringify({
-              contents: [{ parts }]
+              systemInstruction: {
+                parts: [{ text: instructions }]
+              },
+              contents
             })
           }
         );
@@ -103,7 +147,10 @@ Pregunta del estudiante: ${question}
             .join("") || "No recibí una respuesta.";
 
         return Response.json({ answer });
+
       } catch (error) {
+        console.error("Error en /api/ask:", error);
+
         return Response.json(
           { error: "Ocurrió un error al procesar tu pregunta." },
           { status: 500 }
@@ -112,8 +159,9 @@ Pregunta del estudiante: ${question}
     }
 
     // ==========================================
-    // HUMANIA STUDY: GENERADOR DE ACTIVIDADES
+    // HUMANIA STUDY API
     // ==========================================
+
     if (url.pathname === "/api/study/generate") {
       if (request.method !== "POST") {
         return Response.json(
@@ -132,6 +180,7 @@ Pregunta del estudiante: ${question}
 
         const body = await request.json();
         const image = body.image;
+
         const activityTypes = Array.isArray(body.activityTypes)
           ? body.activityTypes
           : ["quiz", "flashcards", "true_false"];
@@ -163,7 +212,7 @@ Pregunta del estudiante: ${question}
         ];
 
         const selectedTypes = activityTypes.filter(
-          type => allowedTypes.includes(type)
+          (type) => allowedTypes.includes(type)
         );
 
         if (selectedTypes.length === 0) {
@@ -182,8 +231,7 @@ Utiliza únicamente la información visible en los apuntes.
 No inventes temas ni datos.
 Si algo no se entiende, no lo inventes.
 
-Crea actividades para estudiantes de secundaria.
-Las actividades deben ser claras, variadas y educativas.
+Crea actividades claras, variadas y educativas para estudiantes.
 
 Tipos solicitados:
 ${selectedTypes.join(", ")}
@@ -191,7 +239,7 @@ ${selectedTypes.join(", ")}
 Devuelve exclusivamente un JSON válido.
 No utilices Markdown ni bloques de código.
 
-El JSON debe seguir exactamente esta estructura:
+La estructura debe ser:
 
 {
   "title": "Título del tema",
@@ -238,7 +286,7 @@ El JSON debe seguir exactamente esta estructura:
 }
 
 Genera entre 5 y 10 preguntas por cada tipo solicitado.
-Para los tipos que no se solicitaron, devuelve una lista vacía.
+Para los tipos no solicitados, devuelve una lista vacía.
 `;
 
         const result = await fetch(
@@ -252,6 +300,7 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
             body: JSON.stringify({
               contents: [
                 {
+                  role: "user",
                   parts: [
                     { text: instructions },
                     {
@@ -285,7 +334,7 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
 
         const generatedText =
           data.candidates?.[0]?.content?.parts
-            ?.map(part => part.text || "")
+            ?.map((part) => part.text || "")
             .join("") || "";
 
         let activities;
@@ -294,7 +343,9 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
           activities = JSON.parse(generatedText);
         } catch {
           return Response.json(
-            { error: "No se pudieron interpretar las actividades generadas." },
+            {
+              error: "No se pudieron interpretar las actividades generadas."
+            },
             { status: 502 }
           );
         }
@@ -302,6 +353,8 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
         return Response.json({ activities });
 
       } catch (error) {
+        console.error("Error en HumanIA Study:", error);
+
         return Response.json(
           { error: "Ocurrió un error al generar las actividades." },
           { status: 500 }
@@ -310,8 +363,9 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
     }
 
     // ==========================================
-    // ARCHIVOS DE LA PÁGINA
+    // STATIC ASSETS
     // ==========================================
+
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
@@ -320,4 +374,8 @@ Para los tipos que no se solicitaron, devuelve una lista vacía.
       status: 404
     });
   }
+};
+
+export {
+  index_default as default
 };
