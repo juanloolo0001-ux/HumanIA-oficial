@@ -1,4 +1,3 @@
-
 const $ = (selector) => document.querySelector(selector);
 
 const form = $("#composer");
@@ -111,12 +110,16 @@ function renderHistory() {
   });
 }
 
+// ==========================================
+// RENDER MESSAGES + EDITING
+// ==========================================
+
 function renderMessages() {
   messages.innerHTML = "";
 
   if (!currentChat) return;
 
-  currentChat.messages.forEach((message) => {
+  currentChat.messages.forEach((message, index) => {
     const node = document.createElement("div");
     node.className = `message ${message.role}`;
 
@@ -125,6 +128,51 @@ function renderMessages() {
     content.textContent = message.content;
 
     node.appendChild(content);
+
+    // Mantener presionado un mensaje del usuario para editarlo
+    if (message.role === "user") {
+      let pressTimer = null;
+      let longPressTriggered = false;
+
+      const startPress = () => {
+        longPressTriggered = false;
+
+        pressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          editMessage(index);
+        }, 650);
+      };
+
+      const cancelPress = () => {
+        clearTimeout(pressTimer);
+      };
+
+      node.addEventListener("touchstart", startPress, {
+        passive: true
+      });
+
+      node.addEventListener("touchend", cancelPress);
+      node.addEventListener("touchmove", cancelPress);
+      node.addEventListener("touchcancel", cancelPress);
+
+      node.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+
+        if (!longPressTriggered) {
+          editMessage(index);
+        }
+      });
+
+      node.addEventListener("mousedown", (event) => {
+        if (event.button === 0) {
+          startPress();
+        }
+      });
+
+      node.addEventListener("mouseup", cancelPress);
+      node.addEventListener("mouseleave", cancelPress);
+    }
+
     messages.appendChild(node);
   });
 
@@ -148,12 +196,58 @@ function addMessage(role, content) {
   renderMessages();
 }
 
+// ==========================================
+// EDIT MESSAGE
+// ==========================================
+
+async function editMessage(index) {
+  if (!currentChat || sendButton.disabled) return;
+
+  const message = currentChat.messages[index];
+
+  if (!message || message.role !== "user") return;
+
+  const newText = prompt(
+    "Edita tu mensaje:",
+    message.content
+  );
+
+  if (newText === null) return;
+
+  const editedText = newText.trim();
+
+  if (!editedText) {
+    alert("El mensaje no puede estar vacío.");
+    return;
+  }
+
+  if (editedText === message.content) return;
+
+  // Reemplaza el mensaje editado y elimina las respuestas posteriores
+  currentChat.messages = currentChat.messages.slice(0, index + 1);
+  currentChat.messages[index].content = editedText;
+  currentChat.updatedAt = Date.now();
+
+  saveChats();
+  renderMessages();
+  renderHistory();
+
+  // Regenera la respuesta usando el contexto anterior
+  await requestAssistant(editedText, null);
+}
+
+// ==========================================
+// SHOW CHAT
+// ==========================================
+
 function showChat() {
   studyView.classList.add("hidden");
+
   $("#intro").classList.toggle(
     "hidden",
     currentChat && currentChat.messages.length > 0
   );
+
   messages.classList.remove("hidden");
   form.classList.remove("hidden");
 }
@@ -179,9 +273,8 @@ $("#studyBtn").addEventListener("click", () => {
   studyStatus.textContent = "";
 });
 
-
 // ==========================================
-// CHAT API
+// CHAT API + CONTEXT MEMORY
 // ==========================================
 
 form.addEventListener("submit", async (event) => {
@@ -198,12 +291,32 @@ form.addEventListener("submit", async (event) => {
   question.value = "";
   sendButton.disabled = true;
 
+  clearAttachedImage();
+
+  await requestAssistant(userText, attachedImage);
+});
+
+async function requestAssistant(text, image = null) {
+  if (!currentChat) {
+    createChat();
+  }
+
+  sendButton.disabled = true;
+
   const loading = document.createElement("div");
   loading.className = "message assistant";
   loading.textContent = "HumanIA está pensando...";
   messages.appendChild(loading);
 
+  messages.scrollTop = messages.scrollHeight;
+
   try {
+    // Enviar los mensajes anteriores del chat actual
+    const history = currentChat.messages.map((message) => ({
+      role: message.role,
+      content: message.content
+    }));
+
     const response = await fetch("/api/ask", {
       method: "POST",
       headers: {
@@ -211,10 +324,8 @@ form.addEventListener("submit", async (event) => {
       },
       body: JSON.stringify({
         question: text,
-        mode: $("#mode").value,
-        level: $("#level").value,
-        tone: $("#tone").value,
-        image: attachedImage
+        history: history,
+        image: image
       })
     });
 
@@ -227,17 +338,26 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    addMessage("assistant", data.answer || "No recibí una respuesta.");
+    addMessage(
+      "assistant",
+      data.answer || "No recibí una respuesta."
+    );
 
   } catch (error) {
     loading.remove();
-    addMessage("assistant", "No pude conectarme con el servidor.");
+
+    addMessage(
+      "assistant",
+      "No pude conectarme con el servidor. Comprueba tu conexión e inténtalo de nuevo."
+    );
+
+    console.error("Error al conectar con HumanIA:", error);
+
   } finally {
     sendButton.disabled = false;
     clearAttachedImage();
   }
-});
-
+}
 
 // ==========================================
 // CHAT IMAGE
@@ -280,7 +400,6 @@ function clearAttachedImage() {
 
 removeImage.addEventListener("click", clearAttachedImage);
 
-
 // ==========================================
 // HUMANIA STUDY IMAGE
 // ==========================================
@@ -321,7 +440,6 @@ studyRemoveImage.addEventListener("click", () => {
   studyPreviewWrap.classList.add("hidden");
   studyStatus.textContent = "";
 });
-
 
 // ==========================================
 // GENERATE STUDY ACTIVITIES
@@ -378,7 +496,6 @@ generateStudy.addEventListener("click", async () => {
     generateStudy.textContent = "✦ Generar actividades";
   }
 });
-
 
 // ==========================================
 // RENDER STUDY RESULTS
@@ -611,7 +728,6 @@ function renderStudyActivities(activities) {
   }
 }
 
-
 // ==========================================
 // SUGGESTION BUTTONS
 // ==========================================
@@ -622,7 +738,6 @@ document.querySelectorAll("[data-prompt]").forEach((button) => {
     question.focus();
   });
 });
-
 
 // ==========================================
 // VOICE DICTATION
@@ -653,7 +768,6 @@ micButton.addEventListener("click", () => {
   recognition.start();
 });
 
-
 // ==========================================
 // SIDEBAR
 // ==========================================
@@ -673,66 +787,4 @@ document.addEventListener("click", (event) => {
   }
 });
 
-
-// ==========================================
-// MODALS
-// ==========================================
-
-function openModal(title, content) {
-  modalTitle.textContent = title;
-  modalContent.innerHTML = content;
-  modalOverlay.classList.remove("hidden");
-}
-
-modalClose.addEventListener("click", () => {
-  modalOverlay.classList.add("hidden");
-});
-
-modalOverlay.addEventListener("click", (event) => {
-  if (event.target === modalOverlay) {
-    modalOverlay.classList.add("hidden");
-  }
-});
-
-$("#settingsBtn").addEventListener("click", () => {
-  openModal(
-    "Configuración",
-    "<p>La configuración de HumanIA estará disponible próximamente.</p>"
-  );
-});
-
-$("#helpBtn").addEventListener("click", () => {
-  openModal(
-    "Ayuda",
-    "<p>Escribe tus preguntas en el chat o utiliza HumanIA Study para practicar con tus apuntes.</p>"
-  );
-});
-
-$("#accountBtn").addEventListener("click", () => {
-  openModal(
-    "Mi cuenta",
-    "<p>El sistema de cuentas estará disponible próximamente.</p>"
-  );
-});
-
-$("#premiumBtn").addEventListener("click", () => {
-  openModal(
-    "HumanIA Premium",
-    "<p>HumanIA Premium ofrecerá más posibilidades de aprendizaje próximamente.</p>"
-  );
-});
-
-
-// ==========================================
-// STARTUP
-// ==========================================
-
-if (chats.length > 0) {
-  currentChat = chats[0];
-} else {
-  createChat();
-}
-
-renderHistory();
-renderMessages();
-showChat();
+// =============================
