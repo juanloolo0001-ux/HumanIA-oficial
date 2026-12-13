@@ -286,14 +286,16 @@ form.addEventListener("submit", async (event) => {
 
   const userText = text || "Analiza la imagen que adjunté.";
 
-  addMessage("user", userText);
+  const imageToSend = attachedImage;
 
-  question.value = "";
-  sendButton.disabled = true;
+addMessage("user", userText);
 
-  clearAttachedImage();
+question.value = "";
+sendButton.disabled = true;
 
-  await requestAssistant(userText, attachedImage);
+clearAttachedImage();
+
+await requestAssistant(userText, imageToSend);
 });
 
 async function requestAssistant(text, image = null) {
