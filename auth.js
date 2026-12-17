@@ -184,3 +184,4 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
     showAccount(session.user);
   }
 });
+})();
