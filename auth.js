@@ -14,7 +14,28 @@ const accountBtn = document.getElementById("accountBtn");
 const modalOverlay = document.getElementById("modalOverlay");
 const modalTitle = document.getElementById("modalTitle");
 const modalContent = document.getElementById("modalContent");
+// CERRAR VENTANA DE CUENTA
+const modalClose = document.getElementById("modalClose");
 
+function closeAuthModal() {
+  modalOverlay.classList.add("hidden");
+}
+
+modalClose.addEventListener("click", closeAuthModal);
+
+// Cerrar al pulsar fuera de la ventana
+modalOverlay.addEventListener("click", (event) => {
+  if (event.target === modalOverlay) {
+    closeAuthModal();
+  }
+});
+
+// Cerrar con la tecla Escape
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeAuthModal();
+  }
+});
 function showAuth(mode = "login") {
   modalOverlay.classList.remove("hidden");
 
