@@ -1,6 +1,5 @@
 (() => {
 
-alert("auth.js está funcionando");
 
 const SUPABASE_URL = "https://njjfufhjmbhpvxdumwvn.supabase.co";
 
