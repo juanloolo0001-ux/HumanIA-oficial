@@ -1184,3 +1184,104 @@ button:disabled {
   object-fit: contain;
   display: block;
 }
+/* ==========================================
+   HUMANIA — INICIO DE SESIÓN
+========================================== */
+
+.auth-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-description {
+  color: #8999b5;
+  font-size: 12px;
+  text-align: center;
+}
+
+.auth-box label {
+  color: #cbdaf0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-box input {
+  width: 100%;
+  padding: 12px;
+  color: #e5edff;
+  background: #0b1525;
+  border: 1px solid #263651;
+  border-radius: 10px;
+  outline: none;
+  font-size: 13px;
+}
+
+.auth-box input:focus {
+  border-color: #248cff;
+  box-shadow: 0 0 0 3px #248cff20;
+}
+
+.auth-google,
+.auth-submit {
+  width: 100%;
+  padding: 13px;
+  color: white;
+  background: linear-gradient(135deg, #1766c7, #248cff);
+  border: 1px solid #398ff1;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.auth-google {
+  color: #e5edff;
+  background: #17243a;
+  border-color: #304765;
+}
+
+.auth-google:hover {
+  background: #203450;
+}
+
+.auth-submit:hover {
+  filter: brightness(1.12);
+}
+
+.auth-divider {
+  color: #71839f;
+  font-size: 11px;
+  text-align: center;
+}
+
+.auth-status {
+  color: #79baff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.auth-switch {
+  padding: 8px;
+  color: #65aaff;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+}
+
+.auth-user-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  color: #35d49a;
+  background: #103128;
+  border-radius: 50%;
+  font-size: 24px;
+}
+
+.auth-box h3 {
+  color: #e5edff;
+  text-align: center;
+}
