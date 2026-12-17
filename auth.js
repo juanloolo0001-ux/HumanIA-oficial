@@ -1,3 +1,4 @@
+alert("auth.js está funcionando");
 const SUPABASE_URL = "https://njjfufhjmbhpvxdumwvn.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_f99Rwz5pqKBVyxLPJAJw8g_gWrJmDZ0";
