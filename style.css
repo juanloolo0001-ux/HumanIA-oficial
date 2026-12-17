@@ -1285,3 +1285,6 @@ button:disabled {
   color: #e5edff;
   text-align: center;
 }
+.hidden {
+  display: none !important;
+}
