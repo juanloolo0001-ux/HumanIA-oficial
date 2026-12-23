@@ -202,8 +202,15 @@ accountBtn.addEventListener("click", async () => {
 });
 
 supabaseClient.auth.onAuthStateChange((_event, session) => {
+  window.dispatchEvent(
+    new CustomEvent("humania-session-changed", {
+      detail: {
+        user: session?.user || null
+      }
+    })
+  );
+
   if (session?.user && !modalOverlay.classList.contains("hidden")) {
     showAccount(session.user);
   }
 });
-})();
