@@ -11,6 +11,7 @@ const supabaseClient = window.supabase.createClient(
 );
 
   window.humaniaSupabase = supabaseClient;
+  window.dispatchEvent(new Event("humania-auth-ready"));
 const accountBtn = document.getElementById("accountBtn");
 const modalOverlay = document.getElementById("modalOverlay");
 const modalTitle = document.getElementById("modalTitle");
