@@ -10,6 +10,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+  window.humaniaSupabase = supabaseClient;
 const accountBtn = document.getElementById("accountBtn");
 const modalOverlay = document.getElementById("modalOverlay");
 const modalTitle = document.getElementById("modalTitle");
