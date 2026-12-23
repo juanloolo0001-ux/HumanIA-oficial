@@ -71,6 +71,15 @@ window.addEventListener(
   "humania-auth-ready",
   initializeHumanIAAuth
 );
+window.addEventListener("humania-session-changed", (event) => {
+  humaniaUser = event.detail.user;
+
+  console.log(
+    humaniaUser
+      ? "HumanIA: sesión iniciada."
+      : "HumanIA: sesión cerrada."
+  );
+});
 // ==========================================
 // CHAT HISTORY
 // ==========================================
