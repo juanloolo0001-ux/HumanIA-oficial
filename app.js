@@ -38,6 +38,40 @@ let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 let currentChat = null;
 
 // ==========================================
+// CONEXIÓN CON SUPABASE AUTH
+// ==========================================
+
+let humaniaUser = null;
+
+async function initializeHumanIAAuth() {
+  const client = window.humaniaSupabase;
+
+  if (!client) {
+    console.error("HumanIA: Supabase no está disponible.");
+    return;
+  }
+
+  const { data, error } = await client.auth.getSession();
+
+  if (error) {
+    console.error("Error al obtener la sesión:", error);
+    return;
+  }
+
+  humaniaUser = data.session?.user || null;
+
+  console.log(
+    humaniaUser
+      ? "HumanIA: usuario reconocido."
+      : "HumanIA: no hay una sesión iniciada."
+  );
+}
+
+window.addEventListener(
+  "humania-auth-ready",
+  initializeHumanIAAuth
+);
+// ==========================================
 // CHAT HISTORY
 // ==========================================
 
